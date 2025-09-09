@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinwheel Pets Key Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-text: #2a4f69;
+            --color-accent: #f88b07;
+            --color-accent-hover: #e07c06;
+            --color-background: #ffffff;
+            --color-subtle-text: #5a7489;
+            --color-page-bg: #f9fafb;
+            --color-border: #e5e7eb;
+        }
+        body { 
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-page-bg);
+            color: var(--color-text);
+        }
+        .modal-backdrop { background-color: rgba(0, 0, 0, 0.6); }
+        .modal-content::-webkit-scrollbar { display: none; }
+        .modal-content { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .tab-active { 
+            border-bottom-color: var(--color-accent); 
+            color: var(--color-accent); 
+            font-weight: 600;
+        }
+        .staff-item-details { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        .staff-item.open .staff-item-details { max-height: 400px; overflow-y: auto; padding-bottom: 1rem; }
+        #key-safe-details-wrapper { max-height: 0; overflow: hidden; transition: all 0.3s ease-out; }
+        #key-safe-details-wrapper.open { max-height: 200px; margin-top: 1rem; }
+
+        /* Custom Component Styles */
+        .btn-primary { background-color: var(--color-accent); color: white; transition: background-color 0.2s; }
+        .btn-primary:hover { background-color: var(--color-accent-hover); }
+        .btn-secondary { background-color: #e5e7eb; color: #374151; transition: background-color 0.2s; }
+        .btn-secondary:hover { background-color: #d1d5db; }
+        .btn-danger { background-color: #dc2626; }
+        .btn-danger:hover { background-color: #b91c1c; }
+        .text-link { color: var(--color-accent); font-weight: 600; }
+        .text-link:hover { color: var(--color-accent-hover); }
+        .input-field { border-color: var(--color-border); }
+        .input-field:focus { --tw-ring-color: var(--color-accent); border-color: var(--color-accent); }
+        .checkbox:checked { background-color: var(--color-accent); border-color: var(--color-accent); }
+        .card { background-color: var(--color-background); border-radius: 1rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+        .text-main { color: var(--color-text); }
+        .text-subtle { color: var(--color-subtle-text); }
+        .logo-font { font-family: 'Pacifico', cursive; }
+    </style>
+</head>
+<body class="text-main">
+
+    <div id="app" class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <header class="text-center mb-8">
+            <div class="h-16 w-auto mx-auto mb-4 flex items-center justify-center">
+                <span class="logo-font text-4xl" style="color: var(--color-text);">Pinwheel</span>
+                <span class="logo-font text-4xl ml-2" style="color: var(--color-accent);">Pets</span>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-main">Key Tracker</h1>
+            <p id="auth-status" class="text-subtle mt-2">Connecting...</p>
+        </header>
+
+        <main id="main-content" class="hidden">
+            <nav class="flex border-b mb-6 flex-wrap" style="border-color: var(--color-border);">
+                <button data-tab="keys" class="tab-btn py-3 px-4 sm:px-6 border-b-2 border-transparent hover:bg-gray-100 transition">Add Client Keys</button>
+                <button data-tab="key-list" class="tab-btn py-3 px-4 sm:px-6 border-b-2 border-transparent hover:bg-gray-100 transition">Key List</button>
+                <button data-tab="staff" class="tab-btn py-3 px-4 sm:px-6 border-b-2 border-transparent hover:bg-gray-100 transition">Manage Staff</button>
+                <button data-tab="search" class="tab-btn py-3 px-4 sm:px-6 border-b-2 border-transparent hover:bg-gray-100 transition">Search Keys</button>
+                <button data-tab="history" class="tab-btn py-3 px-4 sm:px-6 border-b-2 border-transparent hover:bg-gray-100 transition">History</button>
+            </nav>
+
+            <div>
+                <!-- Add Client Keys Tab -->
+                <div id="keys-content" class="tab-content">
+                    <div class="card p-6">
+                        <h2 class="text-2xl font-bold mb-1">Add New Client Keys</h2>
+                        <p class="text-subtle mb-6">Enter a client's name and their pet(s) to create a key record.</p>
+                        <div class="space-y-4 border-t pt-6" style="border-color: var(--color-border);">
+                            <div><label for="new-client-name" class="block text-sm font-medium text-main mb-1">Client Name</label><input type="text" id="new-client-name" placeholder="Client's Full Name" class="input-field w-full px-4 py-2 border rounded-lg"></div>
+                            <div id="pet-inputs-container"></div>
+                             <button id="add-pet-btn" class="text-sm text-link hover:text-accent-hover font-semibold">+ Add another pet</button>
+                            <div class="border-t pt-4" style="border-color: var(--color-border);">
+                                <div class="flex items-center"><input id="is-key-safe-checkbox" type="checkbox" class="checkbox h-4 w-4 border-gray-300 rounded"><label for="is-key-safe-checkbox" class="ml-2 block text-sm">Key Safe?</label></div>
+                                <div id="key-safe-details-wrapper" class="space-y-4">
+                                    <div><label for="key-safe-code" class="block text-sm font-medium mb-1">Key Safe Code</label><input type="text" id="key-safe-code" placeholder="Enter code" class="input-field w-full px-4 py-2 border rounded-lg"></div>
+                                    <div><label for="key-safe-location" class="block text-sm font-medium mb-1">Location</label><input type="text" id="key-safe-location" placeholder="e.g., Behind plant pot by door" class="input-field w-full px-4 py-2 border rounded-lg"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                             <div id="assign-to-wrapper"><label for="add-key-assign-to" class="block text-sm font-medium mb-1">Assign To</label><select id="add-key-assign-to" class="input-field w-full px-3 py-2 border rounded-lg bg-white"></select></div>
+                            <div class="self-end md:col-start-2"><button id="add-key-btn" class="btn-primary w-full font-semibold px-6 py-3 rounded-lg">Add Client Keys</button></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Key List Tab -->
+                <div id="key-list-content" class="tab-content hidden">
+                     <div id="key-list" class="card mb-24"></div>
+                     <div id="key-list-empty-state" class="card text-center py-12 px-6 hidden"><h3 class="text-lg font-medium">No keys found.</h3><p class="text-subtle mt-1">Use the 'Add Client Keys' tab to create the first key record.</p></div>
+                </div>
+
+                <!-- Manage Staff Tab -->
+                <div id="staff-content" class="tab-content hidden"><div class="card p-6 mb-8"><h2 class="text-xl font-semibold mb-4">Add New Staff Member</h2><div class="flex flex-col sm:flex-row gap-4"><input type="text" id="new-staff-name" placeholder="Full name" class="input-field flex-grow w-full px-4 py-2 border rounded-lg"><button id="add-staff-btn" class="btn-primary w-full sm:w-auto font-semibold px-6 py-2 rounded-lg">Add Staff</button></div></div><div id="staff-management-list" class="card"></div><div id="staff-empty-state" class="card text-center py-12 px-6 mt-8 hidden"><h3 class="text-lg font-medium">No staff profiles have been added yet.</h3><p class="text-subtle mt-1">Use the form above to add your first staff member.</p></div></div>
+                
+                <!-- Search Tab -->
+                <div id="search-content" class="tab-content hidden"><div class="card p-6 mb-8"><h2 class="text-xl font-semibold mb-4">Search for a Key</h2><input type="text" id="search-input" placeholder="Search by client or pet name..." class="input-field w-full px-4 py-2 border rounded-lg"></div><div id="search-results" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div><div id="search-empty-state" class="card text-center py-12 px-6 hidden"><h3 class="text-lg font-medium">No results found for your search</h3></div></div>
+                
+                <!-- History Tab -->
+                <div id="history-content-tab" class="tab-content hidden"><div class="card"><div id="global-history-list" class="p-4 space-y-3"></div></div></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="operator-modal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop hidden"><div class="card p-8 m-4 max-w-sm w-full"><h2 class="text-2xl font-bold mb-4">Identify Yourself</h2><p class="text-subtle mb-6">Please enter your name. This will be recorded in the history log when you make changes.</p><input type="text" id="operator-name-input" placeholder="Your full name" class="input-field w-full px-4 py-2 border rounded-lg"><button id="save-operator-btn" class="btn-primary mt-6 w-full font-semibold py-3 rounded-lg">Continue</button></div></div>
+    <div id="confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop hidden"><div class="card p-8 m-4 max-w-sm w-full"><h2 id="confirm-title" class="text-2xl font-bold mb-4">Are you sure?</h2><p id="confirm-text" class="text-subtle mb-6">This action cannot be undone.</p><div class="mt-8 flex justify-end gap-4"><button id="confirm-cancel-btn" class="btn-secondary font-semibold px-6 py-2 rounded-lg">Cancel</button><button id="confirm-ok-btn" class="btn-danger text-white font-semibold px-6 py-2 rounded-lg">Confirm</button></div></div></div>
+    <div id="history-modal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop hidden"><div id="history-modal-content" class="card p-8 m-4 max-w-lg w-full transform transition-all scale-95 opacity-0"><div class="flex justify-between items-center mb-4"><h2 class="text-2xl font-bold">History: <span id="history-key-name"></span></h2><button id="close-history-btn" class="text-subtle hover:text-main text-3xl">&times;</button></div><div id="history-content" class="max-h-96 overflow-y-auto modal-content pr-2"></div></div></div>
+    <div id="reassign-modal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop hidden"><div id="reassign-modal-content" class="card p-8 m-4 max-w-lg w-full transform transition-all scale-95 opacity-0"><h2 class="text-2xl font-bold mb-2">Bulk Reassign Keys</h2><p class="text-subtle mb-6">Reassigning from: <strong id="reassign-from-name" class="text-main"></strong></p><div id="reassign-keys-list" class="space-y-3 max-h-60 overflow-y-auto border rounded-lg p-4 mb-4"></div><div class="space-y-2"><label for="reassign-to-dropdown" class="text-sm font-medium">Reassign selected keys to:</label><select id="reassign-to-dropdown" class="input-field w-full px-3 py-2 border rounded-lg bg-white"></select></div><div class="mt-8 flex justify-end gap-4"><button id="cancel-reassign-btn" class="btn-secondary font-semibold px-6 py-2 rounded-lg">Cancel</button><button id="confirm-reassign-btn" class="btn-primary font-semibold px-6 py-2 rounded-lg">Confirm</button></div></div></div>
+    <div id="message-modal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop hidden"><div class="card p-8 m-4 max-w-sm w-full"><h2 id="message-title" class="text-2xl font-bold mb-4">Key Safe Code</h2><p id="message-text" class="bg-gray-100 p-4 rounded-lg text-lg font-mono break-words whitespace-pre-wrap"></p><div class="mt-8 flex justify-end"><button id="message-ok-btn" class="btn-primary font-semibold px-6 py-2 rounded-lg">OK</button></div></div></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, serverTimestamp, query, getDocs, setDoc, getDoc, writeBatch, deleteDoc, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pinwheel-pets-key-tracker-stable-v19';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const keysCollection = collection(db, `artifacts/${appId}/public/data/keys`);
+        const staffCollection = collection(db, `artifacts/${appId}/public/data/staff`);
+        const operatorsCollection = collection(db, `artifacts/${appId}/public/data/operators`);
+        const globalHistoryCollection = collection(db, `artifacts/${appId}/public/data/global_history`);
+        const getHistoryCollection = (keyId) => collection(db, `artifacts/${appId}/public/data/keys/${keyId}/history`);
+
+        const dom = { 
+            app: document.getElementById('app'),
+            authStatus: document.getElementById('auth-status'), mainContent: document.getElementById('main-content'), tabButtons: document.querySelectorAll('.tab-btn'), tabContents: document.querySelectorAll('.tab-content'), addKeyAssignTo: document.getElementById('add-key-assign-to'), addKeyBtn: document.getElementById('add-key-btn'), 
+            keyList: document.getElementById('key-list'), keyListEmptyState: document.getElementById('key-list-empty-state'), staffManagementList: document.getElementById('staff-management-list'), 
+            staffEmptyState: document.getElementById('staff-empty-state'), searchInput: document.getElementById('search-input'), searchResults: document.getElementById('search-results'), searchEmptyState: document.getElementById('search-empty-state'), newStaffName: document.getElementById('new-staff-name'), addStaffBtn: document.getElementById('add-staff-btn'), 
+            operatorModal: document.getElementById('operator-modal'), operatorNameInput: document.getElementById('operator-name-input'), saveOperatorBtn: document.getElementById('save-operator-btn'), 
+            confirmModal: document.getElementById('confirm-modal'), confirmTitle: document.getElementById('confirm-title'), confirmText: document.getElementById('confirm-text'), confirmCancelBtn: document.getElementById('confirm-cancel-btn'), confirmOkBtn: document.getElementById('confirm-ok-btn'), 
+            historyModal: document.getElementById('history-modal'), historyModalContent: document.getElementById('history-modal-content'), historyKeyName: document.getElementById('history-key-name'), historyContent: document.getElementById('history-content'), closeHistoryBtn: document.getElementById('close-history-btn'), 
+            reassignModal: document.getElementById('reassign-modal'), reassignModalContent: document.getElementById('reassign-modal-content'), reassignFromName: document.getElementById('reassign-from-name'), reassignKeysList: document.getElementById('reassign-keys-list'), reassignToDropdown: document.getElementById('reassign-to-dropdown'), cancelReassignBtn: document.getElementById('cancel-reassign-btn'), confirmReassignBtn: document.getElementById('confirm-reassign-btn'), 
+            newClientName: document.getElementById('new-client-name'), petInputsContainer: document.getElementById('pet-inputs-container'), addPetBtn: document.getElementById('add-pet-btn'), 
+            globalHistoryList: document.getElementById('global-history-list'), isKeySafeCheckbox: document.getElementById('is-key-safe-checkbox'), assignToWrapper: document.getElementById('assign-to-wrapper'), 
+            keySafeDetailsWrapper: document.getElementById('key-safe-details-wrapper'), 
+            keySafeCode: document.getElementById('key-safe-code'), keySafeLocation: document.getElementById('key-safe-location'), 
+            messageModal: document.getElementById('message-modal'), messageTitle: document.getElementById('message-title'), messageText: document.getElementById('message-text'), messageOkBtn: document.getElementById('message-ok-btn'),
+        };
+        
+        let state = { currentOperator: null, allKeys: [], allStaff: [], listenersInitialized: false };
+        const virtualStaff = [{ id: 'unassigned', name: 'Unassigned', isVirtual: true },{ id: 'client', name: 'with Client', isVirtual: true },];
+        
+        onAuthStateChanged(auth, async (user) => { if (user) { await checkOperatorProfile(user.uid); } else { try { if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token); else await signInAnonymously(auth); } catch (error) { console.error("Sign-in failed:", error); } } });
+        const checkOperatorProfile = async (uid) => { const opDocRef = doc(db, `artifacts/${appId}/public/data/operators`, uid); const opDoc = await getDoc(opDocRef); if (opDoc.exists()) { state.currentOperator = { id: opDoc.id, ...opDoc.data() }; dom.authStatus.textContent = `Operator: ${state.currentOperator.name}`; dom.operatorModal.classList.add('hidden'); dom.mainContent.classList.remove('hidden'); if (!state.listenersInitialized) initializeAppListeners(); } else { dom.authStatus.textContent = 'Please identify yourself to continue.'; dom.operatorModal.classList.remove('hidden'); } };
+        const saveOperatorProfile = async () => { const name = dom.operatorNameInput.value.trim(); if (!name) return; const uid = auth.currentUser.uid; await setDoc(doc(db, `artifacts/${appId}/public/data/operators`, uid), { name }); const staffQuery = query(staffCollection, where("name", "==", name)); const staffSnapshot = await getDocs(staffQuery); if (staffSnapshot.empty) { await addDoc(staffCollection, { name, createdAt: serverTimestamp() }); } await checkOperatorProfile(uid); };
+        
+        const initializeAppListeners = () => { if (state.listenersInitialized) return; onSnapshot(query(staffCollection, orderBy("name")), handleStaffSnapshot); onSnapshot(query(keysCollection, orderBy("clientName")), handleKeysSnapshot); onSnapshot(query(globalHistoryCollection, orderBy("timestamp", "desc")), handleGlobalHistorySnapshot); setActiveTab('keys'); addPetInput(); state.listenersInitialized = true; };
+        
+        const logGlobalHistory = async (action, details) => { await addDoc(globalHistoryCollection, { action, details, operator: state.currentOperator.name, timestamp: serverTimestamp() }); };
+        
+        const handleStaffSnapshot = (snapshot) => { state.allStaff = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderKeyList(); renderStaffManagementList(); renderAssigneeDropdowns(); rerenderKeyCards(); };
+        const handleKeysSnapshot = (snapshot) => { state.allKeys = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); rerenderKeyCards(); renderKeyList(); renderStaffManagementList(); };
+        const handleGlobalHistorySnapshot = (snapshot) => { const historyList = snapshot.docs.map(doc => doc.data()); dom.globalHistoryList.innerHTML = historyList.length > 0 ? historyList.map(log => `<div class="text-sm p-3 border-b border-gray-100"><p class="font-semibold">${log.action}: <span class="font-normal">${log.details}</span></p><p class="text-xs text-subtle">By ${log.operator} on ${new Date(log.timestamp?.seconds * 1000).toLocaleString()}</p></div>`).join('') : '<p class="text-center text-subtle p-8">No history yet.</p>';};
+        
+        const formatKeyName = (key) => `${key.clientName} (${key.pets.join(', ')})`;
+        const getCombinedStaffList = () => [...virtualStaff, ...state.allStaff];
+        const addPetInput = () => { const petInputWrapper = document.createElement('div'); petInputWrapper.className = 'flex items-center gap-2'; petInputWrapper.innerHTML = `<div class="flex-grow"><label class="block text-sm font-medium mb-1">Pet Name</label><input type="text" class="new-pet-name w-full px-4 py-2 border rounded-lg input-field" placeholder="Pet's Name"></div><button class="remove-pet-btn self-end p-2 text-red-500 hover:text-red-700" aria-label="Remove Pet">&times;</button>`; dom.petInputsContainer.appendChild(petInputWrapper); updateRemovePetButtons(); };
+        const updateRemovePetButtons = () => { const petInputs = dom.petInputsContainer.querySelectorAll('.remove-pet-btn'); petInputs.forEach(btn => btn.style.display = petInputs.length > 1 ? 'inline-flex' : 'none'); };
+        const rerenderKeyCards = () => { const activeTabEl = document.querySelector('.tab-active'); if (activeTabEl && activeTabEl.dataset.tab === 'search') { performSearch(); } };
+        const renderAssigneeDropdowns = () => { const combinedStaff = getCombinedStaffList(); const staffOptions = combinedStaff.map(s => `<option value="${s.id}">${s.name}</option>`).join(''); dom.addKeyAssignTo.innerHTML = staffOptions; dom.addKeyAssignTo.value = 'unassigned'; };
+        
+        const renderKeyList = () => {
+            const keySafes = state.allKeys.filter(k => k.isKeySafe);
+            const physicalKeys = state.allKeys.filter(k => !k.isKeySafe);
+            let keyListHtml = '';
+
+            if (keySafes.length > 0) {
+                const keySafeItems = keySafes.map(key => `<li class="flex justify-between items-center p-4 border-b"><div><p class="font-medium text-main">${formatKeyName(key)}</p><p class="text-xs text-subtle">Location: ${key.keySafeLocation || 'Not specified'}</p></div><div class="flex items-center gap-4"><button data-key-id="${key.id}" class="view-code-btn text-sm font-semibold text-link">View Code</button><button data-key-id="${key.id}" data-key-name="${formatKeyName(key)}" class="remove-key-btn text-red-500 hover:text-red-700 text-xl font-bold">&times;</button></div></li>`).join('');
+                keyListHtml += `<div class="staff-item border-b"><div class="p-4 flex justify-between items-center cursor-pointer" data-staff-item-toggle><div class="flex items-center"><span class="h-10 w-10 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center mr-4"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></span><span class="font-semibold">${"Client Key Safes"}</span></div><span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">${keySafes.length} ${keySafes.length === 1 ? 'key' : 'keys'}</span></div><div class="staff-item-details pl-10 pr-4 pb-4"><ul class="space-y-3 text-gray-700 pt-3 border-t border-gray-200">${keySafeItems}</ul></div></div>`;
+            }
+
+            const unassignedKeysCount = physicalKeys.filter(k => k.assignedToId === 'unassigned').length;
+            const visibleVirtualStaff = virtualStaff.filter(vs => vs.id !== 'unassigned' || unassignedKeysCount > 0);
+            const combinedStaff = [...visibleVirtualStaff, ...state.allStaff].sort((a, b) => { if (a.isVirtual && !b.isVirtual) return -1; if (!a.isVirtual && b.isVirtual) return 1; return a.name.localeCompare(b.name); });
+            
+            keyListHtml += combinedStaff.map(staff => {
+                const assignedKeys = physicalKeys.filter(key => key.assignedToId === staff.id);
+                if(assignedKeys.length === 0 && staff.isVirtual) return '';
+                const canReassign = assignedKeys.length > 0 && !staff.isVirtual;
+                let avatar;
+                if (staff.isVirtual) { 
+                    const iconPath = staff.id === 'client' 
+                        ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />' 
+                        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />';
+                    avatar = `<span class="h-10 w-10 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center mr-4"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">${iconPath}</svg></span>`;
+                } else { avatar = `<span class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center font-bold mr-4" style="color:var(--color-accent); background-color: #f88b0720;">${staff.name.charAt(0)}</span>`; }
+                return `<div class="staff-item border-b"><div class="p-4 flex justify-between items-center"><div class="flex items-center cursor-pointer flex-grow" data-staff-item-toggle>${avatar}<span class="font-semibold">${staff.name}</span></div><div class="flex items-center gap-4"><button data-staff-id="${staff.id}" class="bulk-reassign-btn text-sm font-semibold text-link ${!canReassign ? 'hidden' : ''}">Bulk Reassign</button><span class="px-2 py-1 text-xs font-semibold rounded-full ${assignedKeys.length > 0 ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'}">${assignedKeys.length} ${assignedKeys.length === 1 ? 'key' : 'keys'}</span></div></div><div class="staff-item-details pl-10 pr-4 pb-4">${assignedKeys.length > 0 ? `<ul class="space-y-3 pt-3 border-t">${assignedKeys.map(key => { const options = getCombinedStaffList().filter(s => s.id !== staff.id).map(s => `<option value="${s.id}">${s.name}</option>`).join(''); return `<li class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-t border-gray-100 pt-3"><div><p class="font-medium">${formatKeyName(key)}</p><p class="text-xs text-subtle">Assigned on ${key.assignmentTime ? new Date(key.assignmentTime.seconds * 1000).toLocaleDateString() : 'N/A'} by ${key.assignedByName || 'system'}</p></div><div class="flex items-center gap-2"><select data-key-id="${key.id}" class="assign-dropdown input-field w-full sm:w-auto text-sm px-2 py-1 border rounded-md bg-white"><option value="" disabled selected>Reassign...</option>${options}</select><button data-key-id="${key.id}" data-key-name="${formatKeyName(key)}" class="remove-key-btn text-red-500 hover:text-red-700 text-xl font-bold">&times;</button></div></li>`; }).join('')}</ul>` : '<p class="text-sm text-subtle pt-2 border-t">No keys currently assigned.</p>'}</div></div>`;
+            }).join('');
+            dom.keyList.innerHTML = keyListHtml;
+        };
+        
+        const renderStaffManagementList = () => { dom.staffManagementList.innerHTML = state.allStaff.map(staff => `<div class="flex justify-between items-center p-4 border-b"><span class="font-medium">${staff.name}</span><button data-staff-id="${staff.id}" data-staff-name="${staff.name}" class="remove-user-btn text-sm font-semibold text-red-600 hover:text-red-800">Remove User</button></div>`).join(''); dom.staffEmptyState.classList.toggle('hidden', state.allStaff.length > 0);};
+        const renderKeys = (keys, container, emptyState) => { emptyState.classList.toggle('hidden', keys.length > 0); container.innerHTML = keys.map(createKeyCard).join(''); };
+        const createKeyCard = (key) => { const staffOptions = getCombinedStaffList().map(s => `<option value="${s.id}" ${key.assignedToId === s.id ? 'selected' : ''}>${s.name}</option>`).join(''); return `<div class="card p-6 flex flex-col justify-between"><div><h3 class="text-lg font-bold pr-2 mb-4">${formatKeyName(key)}</h3><div class="text-sm text-subtle mb-4 min-h-[40px]"><p><strong>Status:</strong> ${key.assignedToName ? `With ${key.assignedToName}`: 'Unassigned'}</p>${key.assignmentTime ? `<p><strong>Since:</strong> ${new Date(key.assignmentTime.seconds * 1000).toLocaleString()}</p>` : ''}</div><div class="space-y-2"><label for="assign-${key.id}" class="text-sm font-medium">Assign To:</label><select id="assign-${key.id}" data-key-id="${key.id}" class="assign-dropdown input-field w-full px-3 py-2 border rounded-lg bg-white">${staffOptions}</select></div></div><div class="mt-6 flex gap-2"><button data-id="${key.id}" data-name="${formatKeyName(key)}" class="history-btn btn-secondary w-full font-semibold px-4 py-2 rounded-lg">View History</button></div></div>`;};
+        const addStaff = async () => { const name = dom.newStaffName.value.trim(); if (!name) { showCustomMessage("Please enter a staff name."); return; } if (getCombinedStaffList().some(s => s.name.toLowerCase() === name.toLowerCase())) { showCustomMessage("A staff member with this name already exists."); return; } await addDoc(staffCollection, { name, createdAt: serverTimestamp() }); dom.newStaffName.value = ''; await logGlobalHistory("User Added", `Staff member '${name}' was added.`); showCustomMessage(`Staff member "${name}" added.`, 'success'); };
+        const removeStaff = async (staffId, staffName) => { const confirmation = await showConfirmation(`Are you sure you want to remove ${staffName}? All keys currently assigned to them will be moved to 'Unassigned'.`); if (!confirmation) return; const batch = writeBatch(db); const keysToUpdateQuery = query(keysCollection, where("assignedToId", "==", staffId)); const keysSnapshot = await getDocs(keysToUpdateQuery); const unassignedUser = virtualStaff.find(vs => vs.id === 'unassigned'); keysSnapshot.forEach(keyDoc => { batch.update(doc(db, `artifacts/${appId}/public/data/keys`, keyDoc.id), { assignedToId: unassignedUser.id, assignedToName: unassignedUser.name, assignmentTime: serverTimestamp(), assignedById: state.currentOperator.id, assignedByName: state.currentOperator.name }); batch.set(doc(getHistoryCollection(keyDoc.id)), { action: 'Reassigned on staff removal', user: unassignedUser.name, assignedBy: state.currentOperator.name, timestamp: serverTimestamp() }); }); batch.delete(doc(db, `artifacts/${appId}/public/data/staff`, staffId)); await batch.commit(); await logGlobalHistory("User Removed", `Staff member '${staffName}' was removed. Assigned keys moved to Unassigned.`); showCustomMessage(`${staffName} has been removed.`, 'success'); };
+        const addKey = async () => { const clientName = dom.newClientName.value.trim(); if (!clientName) { return showCustomMessage("Please enter a client name."); } const petNames = Array.from(document.querySelectorAll('.new-pet-name')).map(input => input.value.trim()).filter(name => name); if (petNames.length === 0) { return showCustomMessage("Please enter at least one pet name."); } const isKeySafe = dom.isKeySafeCheckbox.checked; let keyData = { clientName, pets: petNames, createdAt: serverTimestamp(), assignedById: state.currentOperator.id, assignedByName: state.currentOperator.name, isKeySafe, }; let assigneeName, actionLog; if (isKeySafe) { const keySafeCode = dom.keySafeCode.value.trim(); const keySafeLocation = dom.keySafeLocation.value.trim(); if (!keySafeCode) { return showCustomMessage("Please enter the key safe code."); } if (!keySafeLocation) { return showCustomMessage("Please enter the key safe location."); } keyData.keySafeCode = keySafeCode; keyData.keySafeLocation = keySafeLocation; actionLog = `Key safe for '${formatKeyName(keyData)}' was created.`; } else { const assigneeId = dom.addKeyAssignTo.value; const assignee = getCombinedStaffList().find(s => s.id === assigneeId); keyData = { ...keyData, assignedToId: assigneeId, assignedToName: assignee.name, assignmentTime: serverTimestamp() }; assigneeName = assignee.name; actionLog = `Key for '${formatKeyName(keyData)}' was created and assigned to ${assigneeName}.`; } const newKeyDoc = await addDoc(keysCollection, keyData); await addDoc(getHistoryCollection(newKeyDoc.id), { action: 'Created', user: assigneeName || 'Key Safe', assignedBy: state.currentOperator.name, timestamp: serverTimestamp() }); await logGlobalHistory("Key Created", actionLog); dom.newClientName.value = ''; dom.petInputsContainer.innerHTML = ''; addPetInput(); dom.addKeyAssignTo.value = 'unassigned'; dom.isKeySafeCheckbox.checked = false; dom.keySafeCode.value = ''; dom.keySafeLocation.value = ''; toggleKeySafeInputs(); showCustomMessage(`Key record for ${clientName} added successfully.`, 'success'); };
+        const assignKey = async (keyId, dropdownElement) => { const newAssigneeId = dropdownElement.value; if(!newAssigneeId) return; const assignee = getCombinedStaffList().find(s => s.id === newAssigneeId); const keyDocRef = doc(db, `artifacts/${appId}/public/data/keys`, keyId); const key = state.allKeys.find(k=>k.id===keyId); await updateDoc(keyDocRef, { assignedToId: newAssigneeId, assignedToName: assignee.name, assignmentTime: serverTimestamp(), assignedById: state.currentOperator.id, assignedByName: state.currentOperator.name }); await addDoc(getHistoryCollection(keyDocRef.id), { action: 'Assigned', user: assignee.name, assignedBy: state.currentOperator.name, timestamp: serverTimestamp() }); await logGlobalHistory("Key Reassigned", `Key for '${formatKeyName(key)}' was reassigned to ${assignee.name}.`); showCustomMessage(`Key reassigned to ${assignee.name}.`, 'success'); };
+        const removeKey = async (keyId, keyName) => { const confirmation = await showConfirmation(`Are you sure you want to permanently delete the key for ${keyName}? This cannot be undone.`); if (!confirmation) return; await deleteDoc(doc(db, `artifacts/${appId}/public/data/keys`, keyId)); await logGlobalHistory("Key Removed", `Key for '${keyName}' was removed.`); showCustomMessage(`Key for ${keyName} has been removed.`, 'success'); };
+        const handleBulkReassign = async () => { const toStaffId = dom.reassignToDropdown.value; if (!toStaffId) { showCustomMessage("Please select a valid staff member to reassign to."); return; } const selectedKeys = Array.from(document.querySelectorAll('input[name="reassign-key"]:checked')).map(cb => cb.value); if (selectedKeys.length === 0) { showCustomMessage("Please select at least one key to reassign."); return; } const toStaff = getCombinedStaffList().find(s => s.id === toStaffId); const batch = writeBatch(db); selectedKeys.forEach(keyId => { const keyDocRef = doc(db, `artifacts/${appId}/public/data/keys`, keyId); batch.update(keyDocRef, { assignedToId: toStaff.id, assignedToName: toStaff.name, assignmentTime: serverTimestamp(), assignedById: state.currentOperator.id, assignedByName: state.currentOperator.name }); const historyDocRef = doc(getHistoryCollection(keyId)); batch.set(historyDocRef, { action: 'Reassigned', user: toStaff.name, assignedBy: state.currentOperator.name, timestamp: serverTimestamp() }); }); await batch.commit(); await logGlobalHistory("Keys Bulk Reassigned", `${selectedKeys.length} key(s) were reassigned to ${toStaff.name}.`); closeReassignModal(); };
+        const showConfirmation = (text, title = "Are you sure?") => { dom.confirmTitle.textContent = title; dom.confirmText.textContent = text; dom.confirmModal.classList.remove('hidden'); return new Promise(resolve => { dom.confirmOkBtn.onclick = () => { dom.confirmModal.classList.add('hidden'); resolve(true); }; dom.confirmCancelBtn.onclick = () => { dom.confirmModal.classList.add('hidden'); resolve(false); }; }); };
+        const showMessage = (title, text) => { dom.messageTitle.textContent = title; dom.messageText.textContent = text; dom.messageModal.classList.remove('hidden'); };
+        const toggleKeySafeInputs = () => { const isChecked = dom.isKeySafeCheckbox.checked; dom.keySafeDetailsWrapper.classList.toggle('open', isChecked); dom.assignToWrapper.style.display = isChecked ? 'none' : 'block'; };
+        const viewKeyCode = async (keyId) => { const key = state.allKeys.find(k => k.id === keyId); if (!key) return; await logGlobalHistory("Code Viewed", `Key safe code for '${formatKeyName(key)}' was viewed.`); const messageContent = `Code: ${key.keySafeCode}\nLocation: ${key.keySafeLocation}`; showMessage(`Key Safe Details`, messageContent); };
+        const performSearch = () => { const term = dom.searchInput.value.toLowerCase(); if (!term) { dom.searchResults.innerHTML = ''; dom.searchEmptyState.classList.add('hidden'); return; } const results = state.allKeys.filter(k => k.clientName.toLowerCase().includes(term) || k.pets.some(p => p.toLowerCase().includes(term))); renderKeys(results, dom.searchResults, dom.searchEmptyState); };
+        const showHistory = async (keyId, keyName) => { dom.historyKeyName.textContent = keyName; dom.historyContent.innerHTML = '<p>Loading...</p>'; openHistoryModal(); const snapshot = await getDocs(query(getHistoryCollection(keyId))); const history = snapshot.docs.map(d => d.data()).sort((a,b) => (b.timestamp?.seconds||0) - (a.timestamp?.seconds||0)); dom.historyContent.innerHTML = history.length === 0 ? '<p>No history.</p>' : `<ul>${history.map(e => `<li class="border-b pb-2 mb-2"><p class="font-semibold">${e.action} to ${e.user} by ${e.assignedBy}</p><p class="text-sm text-gray-500">${new Date(e.timestamp.seconds * 1000).toLocaleString()}</p></li>`).join('')}</ul>`; };
+        const openReassignModal = (fromStaffId) => { const fromStaff = state.allStaff.find(s => s.id === fromStaffId); if (!fromStaff) return; dom.reassignFromName.textContent = fromStaff.name; dom.confirmReassignBtn.dataset.fromStaffId = fromStaffId; const assignedKeys = state.allKeys.filter(k => k.assignedToId === fromStaffId); dom.reassignKeysList.innerHTML = `<div class="flex items-center border-b pb-2 mb-2"><input type="checkbox" id="reassign-select-all" class="h-4 w-4 rounded"><label for="reassign-select-all" class="ml-3">Select All</label></div>` + assignedKeys.map(key => `<div class="flex items-center"><input type="checkbox" id="reassign-${key.id}" name="reassign-key" value="${key.id}" class="h-4 w-4 rounded"><label for="reassign-${key.id}" class="ml-3">${formatKeyName(key)}</label></div>`).join(''); const otherStaff = getCombinedStaffList().filter(s => s.id !== fromStaffId); dom.reassignToDropdown.innerHTML = otherStaff.map(s => `<option value="${s.id}">${s.name}</option>`).join(''); dom.reassignModal.classList.remove('hidden'); setTimeout(() => dom.reassignModalContent.classList.remove('scale-95', 'opacity-0'), 10); };
+        const closeReassignModal = () => { dom.reassignModalContent.classList.add('scale-95', 'opacity-0'); setTimeout(() => dom.reassignModal.classList.add('hidden'), 200); };
+        const setActiveTab = (tabName) => { dom.tabContents.forEach(c => c.classList.add('hidden')); dom.tabButtons.forEach(b => b.classList.remove('tab-active')); const contentId = tabName === 'history' ? 'history-content-tab' : `${tabName}-content`; document.getElementById(contentId).classList.remove('hidden'); document.querySelector(`[data-tab="${tabName}"]`).classList.add('tab-active'); rerenderKeyCards(); };
+        const openHistoryModal = () => { dom.historyModal.classList.remove('hidden'); setTimeout(() => dom.historyModalContent.classList.remove('scale-95', 'opacity-0'), 10); };
+        const closeHistoryModal = () => { dom.historyModalContent.classList.add('scale-95', 'opacity-0'); setTimeout(() => dom.historyModal.classList.add('hidden'), 200); };
+        const showCustomMessage = (message, type = 'error') => { const msgBox = document.createElement('div'); Object.assign(msgBox.style, { position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)', padding: '1rem 1.5rem', borderRadius: '0.5rem', zIndex: '1000', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', border: '1px solid' }); if (type === 'success') Object.assign(msgBox.style, { backgroundColor: '#d4edda', color: '#155724', borderColor: '#c3e6cb' }); else Object.assign(msgBox.style, { backgroundColor: '#f8d7da', color: '#721c24', borderColor: '#f5c6cb' }); msgBox.textContent = message; document.body.appendChild(msgBox); setTimeout(() => msgBox.remove(), 3000); };
+
+        // --- MASTER EVENT LISTENER (EVENT DELEGATION) ---
+        document.body.addEventListener('click', (e) => {
+            if (e.target.id === 'save-operator-btn') saveOperatorProfile();
+            if (e.target.closest('.modal-backdrop')) {
+                if (e.target.id === 'confirm-ok-btn' || e.target.id === 'confirm-cancel-btn' || e.target.id === 'close-history-btn' || e.target.id === 'cancel-reassign-btn' || e.target.id === 'message-ok-btn') {
+                    e.target.closest('.modal-backdrop').classList.add('hidden');
+                }
+                if (e.target.id === 'confirm-reassign-btn') handleBulkReassign();
+            }
+            if (e.target.matches('.tab-btn')) setActiveTab(e.target.dataset.tab);
+            if (e.target.id === 'add-key-btn') addKey();
+            if (e.target.id === 'add-pet-btn') addPetInput();
+            if (e.target.classList.contains('remove-pet-btn')) { e.target.parentElement.remove(); updateRemovePetButtons(); }
+            if (e.target.id === 'add-staff-btn') addStaff();
+            if (e.target.classList.contains('remove-user-btn')) removeStaff(e.target.dataset.staffId, e.target.dataset.staffName);
+            if (e.target.closest('[data-staff-item-toggle]')) e.target.closest('.staff-item').classList.toggle('open');
+            if (e.target.classList.contains('bulk-reassign-btn')) openReassignModal(e.target.dataset.staffId);
+            if (e.target.classList.contains('remove-key-btn')) removeKey(e.target.dataset.keyId, e.target.dataset.keyName);
+            if (e.target.classList.contains('view-code-btn')) viewKeyCode(e.target.dataset.keyId);
+            if (e.target.closest('.history-btn')) showHistory(e.target.closest('.history-btn').dataset.id, e.target.closest('.history-btn').dataset.name);
+        });
+
+        document.body.addEventListener('input', (e) => {
+             if (e.target.id === 'search-input') performSearch();
+        });
+
+        document.body.addEventListener('change', e => { 
+            if (e.target.id === 'is-key-safe-checkbox') toggleKeySafeInputs();
+            if (e.target.classList.contains('assign-dropdown')) assignKey(e.target.dataset.keyId, e.target);
+            if (e.target.id === 'reassign-select-all') { dom.reassignKeysList.querySelectorAll('input[name="reassign-key"]').forEach(cb => cb.checked = e.target.checked); }
+        }); 
+    </script>
+</body>
+</html>
+
+
